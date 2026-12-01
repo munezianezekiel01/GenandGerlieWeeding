@@ -1835,11 +1835,28 @@
             observer.observe(el);
         });
 
-        async function  Greet(params) {
+        function getVisitorId() {
+    const key = "visitor_uid";
+    let id = localStorage.getItem(key);
+    if (!id) {
+        id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        localStorage.setItem(key, id);
+    }
+    return id;
+}
 
-            
-            
-        }
+async function recordVisit() {
+    await fetch("https://munezianezekiel-001-site1.dtempurl.com/api/Db/track-visit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            pagePath: window.location.pathname,
+            visitorId: getVisitorId()
+        })
+    });
+}
+
+recordVisit();
     </script>
 </body>
 </html>
