@@ -1721,21 +1721,50 @@
         const form = document.getElementById('greetingForm');
         const messagesList = document.getElementById('messagesList');
 
-        function loadMessages() {
-            const messages = JSON.parse(localStorage.getItem('weddingGreetings') || '[]');
-            if (messages.length === 0) {
-                messagesList.innerHTML = '<p class="no-messages">No greetings yet. Be the first to leave a blessing!</p>';
-                return;
-            }
+        async function loadMessages() {
+    // 1. SUWAYI UNA SA API - KUNG NAAY INTERNET
+    try {
+        const res = await fetch("https://munezianezekiel-001-site1.dtempurl.com/api/Db", {
+            method: "GET",
+            headers: { "Content-Type": "application/json" }
+        });
 
-            messagesList.innerHTML = messages.map(msg => `
-                <div class="message-card">
-                    <div class="name">${escapeHtml(msg.name)}</div>
-                    <div class="text">${escapeHtml(msg.message)}</div>
-                    <div class="time">${msg.date}</div>
-                </div>
-            `).join('');
+        if (res.ok) {
+            const messages = await res.json();
+            
+            // SAVE SA LOCALSTORAGE - PARA NAAY BACKUP KUNG MAWALA ANG INTERNET
+            localStorage.setItem('weddingGreetings', JSON.stringify(messages));
+            
+            console.log("Gikan sa API bro - naay internet");
+            renderMessages(messages);
+            return;
         }
+        throw new Error("API error: " + res.status);
+    } catch (err) {
+        // 2. KUNG WALAY INTERNET - KUHA SA LOCALSTORAGE
+        console.log("Walay internet bro - kuha sa localStorage", err);
+        const messages = JSON.parse(localStorage.getItem('weddingGreetings') || '[]');
+        renderMessages(messages);
+    }
+}
+
+// BULAG NGA FUNCTION - PARA RENDER LANG - AYAW I-DUPLICATE
+function renderMessages(messages) {
+    if (messages.length === 0) {
+        messagesList.innerHTML = '<p class="no-messages">No greetings yet. Be the first to leave a blessing!</p>';
+        return;
+    }
+    messagesList.innerHTML = messages.map(msg => `
+        <div class="message-card">
+            <div class="name">${escapeHtml(msg.name)}</div>
+            <div class="text">${escapeHtml(msg.message || msg.greetingText)}</div>
+            <div class="time">${msg.date || msg.dateCreated}</div>
+        </div>
+    `).join('');
+}
+
+// AUTO LOAD INIG ABRI SA PAGE
+loadMessages();
 
         form.addEventListener('submit', (e) => {
             e.preventDefault();
